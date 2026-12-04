@@ -15,15 +15,17 @@ class Optimizer_Missmatch(Exception):
         self.message = "Missmath in the new optimizer and the saved optimizer"
         super().__init__(self.message)
 
-class Parameter_Save_Load:
 
+
+
+class Parameter_Save_Load:
     SAVED_PARAMETERS = ["weights", "biases"]
     OPTIMIZER_SAVED_PARAMETERS = ["weight_momentums", "weight_cache", "bias_momentums", "bias_cache"]
-
 
     #This is needed for the further implemented dropout layers and activation functions and loss functions
     def trainable_layers(layers):
         return [layer for layer in layers if layer.hasattr("weights")]
+
 
     def save_params(self, path, layers, optimizer = None):
         #Collect the trainable layers
@@ -73,7 +75,6 @@ class Parameter_Save_Load:
         new_optimizer = type(optimizer).__name__
         if saved_opimizer != new_optimizer:
             raise Optimizer_Missmatch()
-
 
         for key, layer in enumerate(trainable_layers):
             for attribute in self.OPTIMIZER_SAVED_PARAMETERS:
