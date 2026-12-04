@@ -1,5 +1,20 @@
 import numpy as np
 
+class Layer_Missmatch(Exception):
+    def __init__(self):
+        self.message = "Missmatch in the number of layers in the neural network while loading"
+        super().__init__(self.message)
+
+class Weigth_Missmatch(Exception):
+    def __init__(self):
+        self.message = "Missmatch in the number of weights in the neuron"
+        super().__init__(self.message)
+
+class Optimizer_Missmatch(Exception):
+    def __init(self):
+        self.message = "Missmath in the new optimizer and the saved optimizer"
+        super().__init__(self.message)
+
 class Parameter_Save_Load:
 
     SAVED_PARAMETERS = ["weights", "biases"]
@@ -35,4 +50,33 @@ class Parameter_Save_Load:
         print(f"Saved {len(trainable_layers)} trainable layers to {path}")
 
 
-    #TODO: Create the loader function to reload the model
+    def load_params(self, path, layers, optimizer = None):
+        #Load the dictionary in with the saved parameters
+        data = np.load(path)
+        #Load the trainable layers (no dropout layer)
+        trainable_layers = self.trainable_layers(layers)
+
+        #Calculate if the new layer number matches the number of the saved layer
+        number_of_layers = data["layer_number"]
+        if number_of_layers != trainable_layers:
+            raise Layer_Missmatch()
+
+        for key, layer in enumerate(trainable_layers):
+            #Checking if the new layers neuron number matches the saved neuron numbers
+            if layer.weights.shape != data[f"layer{key}_weights"]:
+                raise Weigth_Missmatch()
+            
+            for attribute in self.SAVED_PARAMETERS:
+                setattr(layer, attribute, data["{key}_{attribute}"].copy())
+
+        saved_opimizer = str(data["optimizer_name"]) if "optimizer_name" in data else None
+        new_optimizer = type(optimizer).__name__
+        if saved_opimizer != new_optimizer:
+            raise Optimizer_Missmatch()
+
+
+        for key, layer in enumerate(trainable_layers):
+            for attribute in self.OPTIMIZER_SAVED_PARAMETERS:
+                if f"optimizer_{key}_{attribute}" in data:
+                    setattr(layer, attribute, data[f"optimizer_{key}_{attribute}"].copy())
+        optimizer.iterations = int(data["optimizer_iterations"])
