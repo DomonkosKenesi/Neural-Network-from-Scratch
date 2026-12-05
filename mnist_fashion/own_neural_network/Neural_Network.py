@@ -138,5 +138,4 @@ print(f"Model testing :::::: acc: {accuracy:.3f}, loss: {loss:.3f}")
 
 
 parameter_saver = Parameter_Save_Load()
-parameter_saver.save_params(path = "./test", layers = [dense1, dense2, dense3], 
-                            optimizer = optimizer)
+parameter_saver.save_params(path = "./test/neural_network_one", layers = [dense1, dense2, dense3], optimizer = optimizer)

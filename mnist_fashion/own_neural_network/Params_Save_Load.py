@@ -23,13 +23,13 @@ class Parameter_Save_Load:
     OPTIMIZER_SAVED_PARAMETERS = ["weight_momentums", "weight_cache", "bias_momentums", "bias_cache"]
 
     #This is needed for the further implemented dropout layers and activation functions and loss functions
-    def trainable_layers(layers):
-        return [layer for layer in layers if layer.hasattr("weights")]
+    def trainable_layers_calc(self, layers):
+        return [layer for layer in layers if hasattr(layer, "weights")]
 
 
     def save_params(self, path, layers, optimizer = None):
         #Collect the trainable layers
-        trainable_layers = self.trainable_layers(layers)
+        trainable_layers = self.trainable_layers_calc(layers)
         #Save the number of layers
         data = {"layer_number": len(trainable_layers)}
 
@@ -56,7 +56,7 @@ class Parameter_Save_Load:
         #Load the dictionary in with the saved parameters
         data = np.load(path)
         #Load the trainable layers (no dropout layer)
-        trainable_layers = self.trainable_layers(layers)
+        trainable_layers = self.trainable_layers_calc(layers)
 
         #Calculate if the new layer number matches the number of the saved layer
         number_of_layers = data["layer_number"]
