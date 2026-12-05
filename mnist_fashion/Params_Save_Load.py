@@ -61,23 +61,29 @@ class Parameter_Save_Load:
         #Calculate if the new layer number matches the number of the saved layer
         number_of_layers = data["layer_number"]
         if number_of_layers != trainable_layers:
+            #Raise my custom error
             raise Layer_Missmatch()
 
         for key, layer in enumerate(trainable_layers):
             #Checking if the new layers neuron number matches the saved neuron numbers
             if layer.weights.shape != data[f"layer{key}_weights"]:
+                #Raise my custom error
                 raise Weigth_Missmatch()
             
             for attribute in self.SAVED_PARAMETERS:
                 setattr(layer, attribute, data["{key}_{attribute}"].copy())
 
+        #Compare the new optimizer with the saved one before loading it
         saved_opimizer = str(data["optimizer_name"]) if "optimizer_name" in data else None
         new_optimizer = type(optimizer).__name__
         if saved_opimizer != new_optimizer:
+            #Raise my custom error
             raise Optimizer_Missmatch()
 
+        #Load the saved optimizer parameters in to the layer from the saved dictionary
         for key, layer in enumerate(trainable_layers):
             for attribute in self.OPTIMIZER_SAVED_PARAMETERS:
                 if f"optimizer_{key}_{attribute}" in data:
                     setattr(layer, attribute, data[f"optimizer_{key}_{attribute}"].copy())
+        #Add the saved iteration number instead of the new iteration number
         optimizer.iterations = int(data["optimizer_iterations"])
