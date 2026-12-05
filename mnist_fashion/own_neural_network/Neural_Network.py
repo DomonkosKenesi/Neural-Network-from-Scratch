@@ -6,6 +6,7 @@ from Activation_ReLU import Activation_ReLU
 from Activation_Softmax import Activation_Softmax
 from Joint_softmax_loss import Activation_Softmax_Loss_Categorical_Crossentropy
 from Optimizer_Adam import Optimizer_Adam
+from Params_Save_Load import Parameter_Save_Load
 import tensorflow as tf
 from tensorflow import keras
 import matplotlib.pyplot as plt
@@ -37,6 +38,8 @@ print(f"Shape of the valid set classification:\n{y_valid.shape}")
 
 #Give name for the specifications instead of using numbers
 class_names = ["T-shirt", "Trouser", "Pullover", "Dress", "Coat", "Sandal", "Shirt", "Sneaker", "Bag", "Ankel Boot"]
+
+#Show an example of the dataset [first 40 images]
 """ 
 #First 40 examples from the training set
 n_rows = 4
@@ -72,7 +75,7 @@ activation_loss = Activation_Softmax_Loss_Categorical_Crossentropy()
 optimizer = Optimizer_Adam(learning_rate = 0.02, decay = 5e-7)
 
 
-for epoch in range(501):
+for epoch in range(10):
     flatten.forward(X_train)
     dense1.forward(flatten.output)
     activation1.forward(dense1.output)
@@ -132,3 +135,8 @@ loss = activation_loss.forward(dense3.output, y_valid)
 predictions = np.argmax(activation_loss.output, axis = 1)
 accuracy = np.mean(predictions == y_valid)
 print(f"Model testing :::::: acc: {accuracy:.3f}, loss: {loss:.3f}")
+
+
+parameter_saver = Parameter_Save_Load()
+parameter_saver.save_params(path = "./test", layers = [dense1, dense2, dense3], 
+                            optimizer = optimizer)
