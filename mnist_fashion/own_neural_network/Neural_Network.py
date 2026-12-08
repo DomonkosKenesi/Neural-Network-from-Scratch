@@ -1,6 +1,7 @@
 import numpy as np
+from Own_Flatten import Own_Flatten
 from Loss import Loss
-from Categorical_Cross_Entropy import Loss_Categorical_Cross_Entropy
+from Loss_Categorical_Cross_Entropy import Loss_Categorical_Cross_Entropy
 from Layer_Dense import Layer_Dense
 from Activation_ReLU import Activation_ReLU
 from Activation_Softmax import Activation_Softmax
@@ -10,6 +11,8 @@ from Params_Save_Load import Parameter_Save_Load
 import tensorflow as tf
 from tensorflow import keras
 import matplotlib.pyplot as plt
+
+from Neural_Network_Rebuilder import Layer_Save_Load
 
 
 (X_train_valid, y_train_valid), (X_test, y_test) = keras.datasets.fashion_mnist.load_data()
@@ -57,10 +60,7 @@ plt.show()
  """
 
 #Writing my own flatten function to get the inputs from a 28x28 grid to a one dimensional vector with 748 inputs
-class Own_Flatten:
-    def forward(self, inputs):        
-        self.inputs = inputs
-        self.output = self.inputs.reshape(self.inputs.shape[0], -1)
+
 
 
 
@@ -140,5 +140,7 @@ print("\n")
 print(f"Model testing :::::: acc: {accuracy:.3f}, loss: {loss:.3f}")
 
 
-parameter_saver = Parameter_Save_Load()
-parameter_saver.save_params(path = "./test/neural_network_one", layers = [dense1, dense2, dense3], optimizer = optimizer)
+parameter_saver = Layer_Save_Load()
+parameter_saver.save_neural_network(path = "./test/neural_network_one", layers = [flatten, dense1, activation1, dense2, activation2, dense3], optimizer = optimizer)
+
+parameter_saver.rebuild_neural_network(path = "./test/neural_network_one.npz")

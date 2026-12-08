@@ -1,6 +1,6 @@
 import numpy as np
 from Activation_Softmax import Activation_Softmax
-from Categorical_Cross_Entropy import Loss_Categorical_Cross_Entropy
+from Loss_Categorical_Cross_Entropy import Loss_Categorical_Cross_Entropy
 
 class Activation_Softmax_Loss_Categorical_Crossentropy:
     def __init__(self):

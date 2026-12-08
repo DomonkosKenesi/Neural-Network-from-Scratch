@@ -15,17 +15,19 @@ class Optimizer_Missmatch(Exception):
         self.message = "Missmath in the new optimizer and the saved optimizer"
         super().__init__(self.message)
 
+#TODO: Build a custom error if the save NN is called on an untrained neural network 
+    #NOTE: or just save the layers in order to reconstruct it without any new training
 
 
 
-class Parameter_Save_Load:
+class Layer_Save_Load:
     DENSE_LAYER_SAVED_PARAMETERS = ["weights", "biases"]
     OPTIMIZER_SAVED_PARAMETERS = ["weight_momentums", "weight_cache", "bias_momentums", "bias_cache"]
     OPTIMIZER_SAVED_HYPERPARAMETERS = ["learning_rate", "current_learning_rate","decay", "epsilon", "beta_1", "beta_2", "iterations"]
     REGULARIZER_SAVED_PARAMETERS = ["weight_regularizer_l1", "weight_regularizer_l2", "bias_regularizer_l1", "bias_regularizer_l2"]
 
 
-    def save_params(self, path, layers, optimizer = None):
+    def save_neural_network(self, path, layers, optimizer = None):
 
         #Save the number of layers
         data = {"layer_number": len(layers)}
@@ -37,37 +39,46 @@ class Parameter_Save_Load:
             #if type(layer).__name__.startswith("Layer_"):
                 #Saved the attribute in the data dictionary with its name
                 for attribute in self.DENSE_LAYER_SAVED_PARAMETERS:
-                    data[f"{layer_name}-number{key}_{attribute}"] = getattr(layer, attribute)
+                    data[f"{layer_name}-{key}_{attribute}"] = getattr(layer, attribute)
                 #Save the optimizer parameters of the layer into the dictionary
                 for attribute in self.OPTIMIZER_SAVED_PARAMETERS:
                     if hasattr(layer, attribute):
-                        data[f"{layer_name}-number{key}_{attribute}"] = getattr(layer, attribute)
+                        data[f"{layer_name}-{key}_{attribute}"] = getattr(layer, attribute)
+                #Saves the regularizer parameters
                 for attribute in self.REGULARIZER_SAVED_PARAMETERS:
-                    data[f"{layer_name}-number{key}_{attribute}"] = getattr(layer, attribute)
+                    data[f"{layer_name}-{key}_{attribute}"] = getattr(layer, attribute)
             
             elif layer_name.startswith("Activation_"):
-                data[f"Activation_Layer-number{key}"] = type(layer).__name__
+                data[f"Activation_Layer-{key}"] = type(layer).__name__
             else:
                 #TODO: Rewrite for dropout layer to save parameters
                 #Now it saves the Own_Flatten() layer only
-                data[f"{layer_name}-number{key}"] = layer_name
+                data[f"{layer_name}-{key}"] = layer_name
             
-        #Save the optimizer name and iterations
+        #Save the optimizer name and parameters, hyperparamters
         if optimizer is not None:
             data["Optimizer_name"] = np.array(type(optimizer).__name__)
             for attribute in self.OPTIMIZER_SAVED_HYPERPARAMETERS:
-                data[f"Optimizer_Layer-number_{attribute}"] = getattr(optimizer, attribute)
+                data[f"Optimizer-{attribute}"] = getattr(optimizer, attribute)
 
         #Have to unpack the dictionary for the numpy savez function
         np.savez(path, **data)
         print(f"Saved {len(layers)} trainable layers to {path}")
 
-""" 
-    def load_params(self, path, layers, optimizer = None):
-        #Load the dictionary in with the saved parameters
+
+    def rebuild_neural_network(self, path):
         data = np.load(path)
+        print(data)
+        print("\n")
+        print("\n")
+        print("\n")
+        for elem in data.files:
+            print(elem)
+
+"""  #Load the dictionary in with the saved parameters
+        
         #Load the trainable layers (no dropout layer)
-        trainable_layers = self.trainable_layers_calc(layers)
+        
 
         #Calculate if the new layer number matches the number of the saved layer
         number_of_layers = data["layer_number"]
