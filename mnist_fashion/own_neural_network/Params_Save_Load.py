@@ -19,7 +19,7 @@ class Optimizer_Missmatch(Exception):
 
 
 class Parameter_Save_Load:
-    SAVED_PARAMETERS = ["weights", "biases"]
+    DENSE_LAYER_SAVED_PARAMETERS = ["weights", "biases"]
     OPTIMIZER_SAVED_PARAMETERS = ["weight_momentums", "weight_cache", "bias_momentums", "bias_cache"]
 
     #This is needed for the further implemented dropout layers and activation functions and loss functions
@@ -36,7 +36,7 @@ class Parameter_Save_Load:
         #Iterate throught he layers
         for key, layer in enumerate(trainable_layers):
             #Saved the attribute in the data dictionary with its name
-            for attribute in self.SAVED_PARAMETERS:
+            for attribute in self.DENSE_LAYER_SAVED_PARAMETERS:
                 data[f"layer{key}_{attribute}"] = getattr(layer, attribute)
             #Save the optimizer parameters of the layer into the dictionary
             for attribute in self.OPTIMIZER_SAVED_PARAMETERS:
@@ -70,7 +70,7 @@ class Parameter_Save_Load:
                 #Raise my custom error
                 raise Weigth_Missmatch()
             
-            for attribute in self.SAVED_PARAMETERS:
+            for attribute in self.DENSE_LAYER_SAVED_PARAMETERS:
                 setattr(layer, attribute, data["{key}_{attribute}"].copy())
 
         #Compare the new optimizer with the saved one before loading it

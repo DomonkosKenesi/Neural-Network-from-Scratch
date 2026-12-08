@@ -72,6 +72,7 @@ dense2 = Layer_Dense(300, 100)
 activation2 = Activation_ReLU()
 dense3 = Layer_Dense(100, 10)
 activation_loss = Activation_Softmax_Loss_Categorical_Crossentropy()
+
 optimizer = Optimizer_Adam(learning_rate = 0.02, decay = 5e-7)
 
 
@@ -134,6 +135,8 @@ loss = activation_loss.forward(dense3.output, y_valid)
 
 predictions = np.argmax(activation_loss.output, axis = 1)
 accuracy = np.mean(predictions == y_valid)
+print("\n")
+print("\n")
 print(f"Model testing :::::: acc: {accuracy:.3f}, loss: {loss:.3f}")
 
 
