@@ -97,8 +97,8 @@ class Layer_Save_Load:
                 tmp = layer_elements[1]
                 self.layers["Optimizer"][tmp] = data[element]
         for element in self.layers.keys():
-            #if element != "Optimizer":
-                print(element["Layer Name"])
+            if element == "Optimizer":
+                print(self.layers[element])
 
 
         
