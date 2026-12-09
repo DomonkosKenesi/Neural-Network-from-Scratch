@@ -141,6 +141,6 @@ print(f"Model testing :::::: acc: {accuracy:.3f}, loss: {loss:.3f}")
 
 
 parameter_saver = Layer_Save_Load()
-parameter_saver.save_neural_network(path = "./test/neural_network_one", layers = [flatten, dense1, activation1, dense2, activation2, dense3], optimizer = optimizer)
+parameter_saver.save_neural_network(path = "./test/neural_network_one", layers = [flatten, dense1, activation1, dense2, activation2, dense3, activation_loss], optimizer = optimizer)
 
 parameter_saver.rebuild_neural_network(path = "./test/neural_network_one.npz")

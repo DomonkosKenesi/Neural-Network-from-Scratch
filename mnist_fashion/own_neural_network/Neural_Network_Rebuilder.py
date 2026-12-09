@@ -30,8 +30,8 @@ class Layer_Save_Load:
     def save_neural_network(self, path, layers, optimizer = None):
 
         #Save the number of layers
-        data = {"layer_number": len(layers)}
-
+        #data = {"layer_number": len(layers)}
+        data = {}
         #Iterate throught he layers
         for key, layer in enumerate(layers):
             layer_name = type(layer).__name__
@@ -39,14 +39,14 @@ class Layer_Save_Load:
             #if type(layer).__name__.startswith("Layer_"):
                 #Saved the attribute in the data dictionary with its name
                 for attribute in self.DENSE_LAYER_SAVED_PARAMETERS:
-                    data[f"{layer_name}-{key}_{attribute}"] = getattr(layer, attribute)
+                    data[f"{layer_name}-{key}-{attribute}"] = getattr(layer, attribute)
                 #Save the optimizer parameters of the layer into the dictionary
                 for attribute in self.OPTIMIZER_SAVED_PARAMETERS:
                     if hasattr(layer, attribute):
                         data[f"{layer_name}-{key}_{attribute}"] = getattr(layer, attribute)
                 #Saves the regularizer parameters
                 for attribute in self.REGULARIZER_SAVED_PARAMETERS:
-                    data[f"{layer_name}-{key}_{attribute}"] = getattr(layer, attribute)
+                    data[f"{layer_name}-{key}-{attribute}"] = getattr(layer, attribute)
             
             elif layer_name.startswith("Activation_"):
                 data[f"Activation_Layer-{key}"] = type(layer).__name__
@@ -57,7 +57,7 @@ class Layer_Save_Load:
             
         #Save the optimizer name and parameters, hyperparamters
         if optimizer is not None:
-            data["Optimizer_name"] = np.array(type(optimizer).__name__)
+            data["Optimizer-name"] = np.array(type(optimizer).__name__)
             for attribute in self.OPTIMIZER_SAVED_HYPERPARAMETERS:
                 data[f"Optimizer-{attribute}"] = getattr(optimizer, attribute)
 
@@ -72,8 +72,38 @@ class Layer_Save_Load:
         print("\n")
         print("\n")
         print("\n")
-        for elem in data.files:
-            print(elem)
+        #for element in data.files:
+        #    print(element)
+        self.layers = {}
+        self.layers["Optimizer"] = {}
+        for element in data.files:
+            layer_elements = element.split("-")
+            element_name = layer_elements[0]
+            if element_name != "Optimizer":
+                layer_number = int(layer_elements[1][0])
+                if layer_number not in self.layers.keys():
+                    self.layers[layer_number] = {"Layer Name": element_name}
+                    if len(layer_elements) > 2:
+                        attribute = element.split()
+                        self.layers[layer_number]["attribute"] = data[element]
+                else:   
+                    if len(layer_elements) > 2  :
+                        attribute = element.split()
+                        self.layers[layer_number]["attribute"] = data[element]
+                    else:
+                        self.layers[layer_number] = {"Layer Name": element_name}
+
+            else:
+                tmp = layer_elements[1]
+                self.layers["Optimizer"][tmp] = data[element]
+        for element in self.layers.keys():
+            #if element != "Optimizer":
+                print(element["Layer Name"])
+
+
+        
+
+
 
 """  #Load the dictionary in with the saved parameters
         
