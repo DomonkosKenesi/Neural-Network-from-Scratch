@@ -43,7 +43,7 @@ class Layer_Save_Load:
                 #Save the optimizer parameters of the layer into the dictionary
                 for attribute in self.OPTIMIZER_SAVED_PARAMETERS:
                     if hasattr(layer, attribute):
-                        data[f"{layer_name}-{key}_{attribute}"] = getattr(layer, attribute)
+                        data[f"{layer_name}-{key}-{attribute}"] = getattr(layer, attribute)
                 #Saves the regularizer parameters
                 for attribute in self.REGULARIZER_SAVED_PARAMETERS:
                     data[f"{layer_name}-{key}-{attribute}"] = getattr(layer, attribute)
@@ -82,23 +82,23 @@ class Layer_Save_Load:
             if element_name != "Optimizer":
                 layer_number = int(layer_elements[1][0])
                 if layer_number not in self.layers.keys():
-                    self.layers[layer_number] = {"Layer Name": element_name}
+                    self.layers[layer_number] = {"Layer_Name": element_name}
                     if len(layer_elements) > 2:
-                        attribute = element.split()
-                        self.layers[layer_number]["attribute"] = data[element]
+                        attribute = element.split("-")[2]
+                        self.layers[layer_number][attribute] = data[element]
                 else:   
                     if len(layer_elements) > 2  :
-                        attribute = element.split()
-                        self.layers[layer_number]["attribute"] = data[element]
+                        attribute = element.split("-")[2]
+                        self.layers[layer_number][attribute] = data[element]
                     else:
-                        self.layers[layer_number] = {"Layer Name": element_name}
+                        self.layers[layer_number] = {"Layer_Name": element_name}
 
             else:
                 tmp = layer_elements[1]
                 self.layers["Optimizer"][tmp] = data[element]
         for element in self.layers.keys():
-            if element == "Optimizer":
-                print(self.layers[element])
+            if element == 1:
+                print(self.layers[element].keys())
 
 
         
