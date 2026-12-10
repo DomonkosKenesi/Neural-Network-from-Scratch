@@ -1,4 +1,10 @@
 import numpy as np
+from Layer_Dense import Layer_Dense
+from Activation_ReLU import Activation_ReLU
+from Activation_Softmax import Activation_Softmax
+from Joint_softmax_loss import Activation_Softmax_Loss_Categorical_Crossentropy
+from Optimizer_Adam import Optimizer_Adam
+from Own_Flatten import Own_Flatten
 
 class Layer_Missmatch(Exception):
     def __init__(self):
@@ -15,8 +21,10 @@ class Optimizer_Missmatch(Exception):
         self.message = "Missmath in the new optimizer and the saved optimizer"
         super().__init__(self.message)
 
-#TODO: Build a custom error if the save NN is called on an untrained neural network 
-    #NOTE: or just save the layers in order to reconstruct it without any new training
+class Unknown_Class(Exception):
+    def __init__(self, name):
+        self.message = f"No valid mapping to {name}"
+        super().__init__(self.message)
 
 
 
@@ -25,7 +33,15 @@ class Layer_Save_Load:
     OPTIMIZER_SAVED_PARAMETERS = ["weight_momentums", "weight_cache", "bias_momentums", "bias_cache"]
     OPTIMIZER_SAVED_HYPERPARAMETERS = ["learning_rate", "current_learning_rate","decay", "epsilon", "beta_1", "beta_2", "iterations"]
     REGULARIZER_SAVED_PARAMETERS = ["weight_regularizer_l1", "weight_regularizer_l2", "bias_regularizer_l1", "bias_regularizer_l2"]
-
+    MAPPING = {
+        "Layer_Dense": Layer_Dense,
+        "Activation_ReLU": Activation_ReLU,
+        "Activation_Softmax": Activation_Softmax,
+        "Activation_Softmax_Loss_Categorical_Crossentropy": Activation_Softmax_Loss_Categorical_Crossentropy,
+        "Own_Flatten": Own_Flatten,
+        "Optimizer_Adam": Optimizer_Adam,
+    }
+    
 
     def save_neural_network(self, path, layers, optimizer = None):
 
@@ -66,77 +82,71 @@ class Layer_Save_Load:
         print(f"Saved {len(layers)} trainable layers to {path}")
 
 
+    def get_matching_class(self, name):
+        if name in self.MAPPING:
+            return self.MAPPING[name]
+        else:
+            raise Unknown_Class(name)
+
+
     def rebuild_neural_network(self, path):
+        #Load the data into the data variable
         data = np.load(path)
-        print(data)
-        print("\n")
-        print("\n")
-        print("\n")
-        #for element in data.files:
-        #    print(element)
-        self.layers = {}
-        self.layers["Optimizer"] = {}
+        #Create the layer names and numbering dict
+        layers = {}
+        #Separate names and layer numbers and attributes
         for element in data.files:
-            layer_elements = element.split("-")
-            element_name = layer_elements[0]
-            if element_name != "Optimizer":
-                layer_number = int(layer_elements[1][0])
-                if layer_number not in self.layers.keys():
-                    self.layers[layer_number] = {"Layer_Name": element_name}
-                    if len(layer_elements) > 2:
-                        attribute = element.split("-")[2]
-                        self.layers[layer_number][attribute] = data[element]
-                else:   
-                    if len(layer_elements) > 2  :
-                        attribute = element.split("-")[2]
-                        self.layers[layer_number][attribute] = data[element]
-                    else:
-                        self.layers[layer_number] = {"Layer_Name": element_name}
+            parts = element.split("-")
+            #Skip optimizers because it is not a layer
+            if parts[0] == "Optimiser":
+                continue
+            index = int(parts[1])
+            #If it is a layer with no attributes add the whole element converted to string else add the first element the name of the layer
+            layers[index] = str(data[element]) if len(parts) == 2 else parts[0]
 
+        ordered_layers = [self.layers[i] for i in sorted(self.layers)]
+
+        self.rebuilt_layers = []
+
+        for key, layer_name in enumerate(ordered_layers):
+            #Look up the matching class to the name
+            cls = self.get_matching_class(layer_name)
+            #reconstruct the original saved prefix of the dictionary element
+            before_the_attr = f"{layer_name}-{key}"
+
+            if f"{before_the_attr}-weights" in data:
+                weights = data[f"{before_the_attr}-weights"]
+                #Assign the input vector and number of the neurons
+                n_inputs, n_neurons = weights.shape
+                #Save the regularizer parameters in a dictionary which we can unpack later at the layer instantiation
+                regularizer = {attr: float(data[f"{before_the_attr}-{attr}"]) for attr in self.REGULARIZER_SAVED_PARAMETERS}
+                
+                layer = cls(n_inputs, n_neurons, **regularizer)
+
+                for attribute in (self.DENSE_LAYER_SAVED_PARAMETERS + self.OPTIMIZER_SAVED_PARAMETERS):
+                    if f"{before_the_attr}-{attribute}" in data:
+                        setattr(layer, attribute, data[f"{before_the_attr}-{attribute}"])
             else:
-                tmp = layer_elements[1]
-                self.layers["Optimizer"][tmp] = data[element]
-        for element in self.layers.keys():
-            if element == 1:
-                print(self.layers[element].keys())
+                #This is for layers without any input parameter like activation flatten for images
+                layer = cls()
+            self.rebuilt_layers.append(layer)
+
+        optimizer = None
+        if "Optimizer-name" in data:
+            #Create the optimizer instance with the matching name from the mapping and the data
+            optimizer_cls = self.get_matching_class(str(data["Optimizer-name"]))
+            #Create the optimizer using the parameters saved
+            optimizer = optimizer_cls(learning_rate = float(data["Optimizer-learning_rate"]), 
+                                      decay = float(data["Optimizer-decay"]), 
+                                      epsilon = float(data["Optimizer-epsilon"]), 
+                                      beta_1 = float(data["Optimizer-beta_1"]), 
+                                      beta_2 = float(data["Optimizer-beta_2"]))
+            #Add the two remaning parameter which are not in the constructor to the optimizer
+            optimizer.current_learning_rate = float(data["Optimizer-current_learning_rate"])
+            optimizer.iterations = int(data[f"Optimizer-iterations"])
+
+            #Return the rebuilt layers and the optimizer
+            return self.rebuilt_layers, optimizer
 
 
         
-
-
-
-"""  #Load the dictionary in with the saved parameters
-        
-        #Load the trainable layers (no dropout layer)
-        
-
-        #Calculate if the new layer number matches the number of the saved layer
-        number_of_layers = data["layer_number"]
-        if number_of_layers != trainable_layers:
-            #Raise my custom error
-            raise Layer_Missmatch()
-
-        for key, layer in enumerate(trainable_layers):
-            #Checking if the new layers neuron number matches the saved neuron numbers
-            if layer.weights.shape != data[f"layer{key}_weights"]:
-                #Raise my custom error
-                raise Weigth_Missmatch()
-            
-            for attribute in self.DENSE_LAYER_SAVED_PARAMETERS:
-                setattr(layer, attribute, data["{key}_{attribute}"].copy())
-
-        #Compare the new optimizer with the saved one before loading it
-        saved_opimizer = str(data["optimizer_name"]) if "optimizer_name" in data else None
-        new_optimizer = type(optimizer).__name__
-        if saved_opimizer != new_optimizer:
-            #Raise my custom error
-            raise Optimizer_Missmatch()
-
-        #Load the saved optimizer parameters in to the layer from the saved dictionary
-        for key, layer in enumerate(trainable_layers):
-            for attribute in self.OPTIMIZER_SAVED_PARAMETERS:
-                if f"optimizer_{key}_{attribute}" in data:
-                    setattr(layer, attribute, data[f"optimizer_{key}_{attribute}"].copy())
-        #Add the saved iteration number instead of the new iteration number
-        optimizer.iterations = int(data["optimizer_iterations"])
- """
